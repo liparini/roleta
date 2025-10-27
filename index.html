@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Roleta de Halloween - Doces ou Travessuras</title>
+  <style>
+    :root{
+      --accent:#ff6b00;
+      --text:#fffaf0;
+      --bg:#0b0b0f;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background:radial-gradient(circle at center,#1a0f12 0%, #05050a 100%);
+      color:var(--text);
+      font-family:'Poppins',sans-serif;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      overflow:hidden;
+      padding:20px;
+    }
+    .container{
+      text-align:center;
+      max-width:500px;
+      width:100%;
+    }
+    h1{
+      font-size:clamp(1.5rem,4vw,2.2rem);
+      color:#ff9e00;
+      margin-bottom:20px;
+      text-shadow:0 0 10px #ff6b00;
+    }
+    .wheel-container{
+      position:relative;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      margin-bottom:20px;
+    }
+    #wheel{
+      border-radius:50%;
+      border:8px solid #ff6b00;
+      box-shadow:0 0 30px rgba(255,107,0,0.6);
+      width:100%;
+      max-width:400px;
+      height:auto;
+    }
+    .arrow{
+      position:absolute;
+      top:0;
+      left:50%;
+      transform:translateX(-50%);
+      width:0;
+      height:0;
+      border-left:20px solid transparent;
+      border-right:20px solid transparent;
+      border-top:40px solid #fff; /* seta apontando para baixo */
+      border-radius:50%;
+      z-index:10;
+      box-shadow:0 0 10px rgba(255,255,255,0.8);
+      animation:arrowPulse 1s infinite;
+    }
+    @keyframes arrowPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(255,255,255,0.8); }
+      50% { box-shadow: 0 0 20px rgba(255,255,255,1); }
+    }
+    button{
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:12px 20px;
+      font-size:clamp(1rem,3vw,1.1rem);
+      border-radius:10px;
+      margin-top:10px;
+      cursor:pointer;
+      transition:transform 0.2s,background 0.3s;
+    }
+    button:hover{transform:scale(1.05);background:#ff9e00;}
+    #result{
+      font-size:clamp(1.2rem,3vw,1.6rem);
+      margin-top:15px;
+      font-weight:bold;
+      text-shadow:0 0 10px #fff;
+    }
+    .emoji{
+      position:fixed;
+      font-size:2rem;
+      pointer-events:none;
+      animation:fall 3s linear forwards;
+    }
+    @keyframes fall{
+      0%{transform:translateY(-50px) rotate(0deg);opacity:1;}
+      100%{transform:translateY(100vh) rotate(720deg);opacity:0;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎃 Roleta de Halloween 🎃</h1>
+    <div class="wheel-container">
+      <canvas id="wheel" width="400" height="400"></canvas>
+      <div class="arrow"></div>
+    </div>
+    <button id="spin">GIRAR</button>
+    <div id="result">Boa sorte!</div>
+  </div>
+  <script>
+    const wheel=document.getElementById('wheel');
+    const ctx=wheel.getContext('2d');
+    const result=document.getElementById('result');
+    const btn=document.getElementById('spin');
+
+    const options=['Doces','Travessuras','Doces','Travessuras','Doces','Travessuras','Doces','Travessuras'];
+    const colors=['#ff007f','#ff6b00','#ffe600','#00f5d4','#00bbf9','#8338ec','#ff9f1c','#ff0054'];
+
+    let startAngle=0;
+
+    function drawWheel(){
+      const slices=options.length;
+      const arc=(2*Math.PI)/slices;
+      for(let i=0;i<slices;i++){
+        const angle=startAngle+i*arc;
+        ctx.beginPath();
+        ctx.moveTo(200,200);
+        ctx.arc(200,200,200,angle,angle+arc);
+        ctx.fillStyle=colors[i];
+        ctx.fill();
+        ctx.save();
+        ctx.translate(200,200);
+        ctx.rotate(angle+arc/2);
+        ctx.textAlign='right';
+        ctx.fillStyle='#000';
+        ctx.font='bold 20px Poppins';
+        ctx.fillText(options[i],170,10);
+        ctx.restore();
+      }
+    }
+    drawWheel();
+
+    let spinning=false;
+
+    btn.addEventListener('click',()=>{
+      if(spinning) return;
+      spinning=true;
+      result.textContent='Girando...';
+      let spins=360*4+Math.floor(Math.random()*360);
+      const duration=4000;
+      const start=performance.now();
+
+      function animate(t){
+        const progress=Math.min((t-start)/duration,1);
+        const easeOut=1-Math.pow(1-progress,3);
+        const angle=spins*easeOut;
+        startAngle=(angle*Math.PI)/180;
+        ctx.clearRect(0,0,400,400);
+        drawWheel();
+        if(progress<1){requestAnimationFrame(animate);}else{
+          const degrees=(spins%360);
+          const slice=Math.floor((360-degrees)/45)%options.length;
+          const selected=options[slice];
+          result.textContent=selected;
+          showEmojis(selected);
+          spinning=false;
+        }
+      }
+      requestAnimationFrame(animate);
+    });
+
+    function showEmojis(type){
+      const emojis=type==='Doces' ? ['🍬','🍫','🍭','🧁','🍪','🍩','🍰'] : ['💀','👻','🕷️','🕸️','🎃','😈','🧙‍♀️'];
+      for(let i=0;i<60;i++){
+        const e=document.createElement('div');
+        e.className='emoji';
+        e.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+        e.style.left=Math.random()*100+'vw';
+        e.style.top='-20px';
+        e.style.animationDuration=2+Math.random()*2+'s';
+        document.body.appendChild(e);
+        setTimeout(()=>e.remove(),4000);
+      }
+    }
+
+    window.addEventListener('resize',()=>drawWheel());
+  </script>
+</body>
+</html>
